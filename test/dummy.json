@@ -1,0 +1,44 @@
+{
+  "results": [
+    {
+      "gender": "male",
+      "name": { "title": "Mr", "first": "Daniel", "last": "Fuentes" },
+      "location": {
+        "street": { "number": 6654, "name": "Avenida de Salamanca" },
+        "city": "Madrid",
+        "state": "Cantabria",
+        "country": "Spain",
+        "postcode": 51837,
+        "coordinates": { "latitude": "-37.7924", "longitude": "-126.9846" },
+        "timezone": { "offset": "+4:30", "description": "Kabul" }
+      },
+      "email": "daniel.fuentes@example.com",
+      "login": {
+        "uuid": "34aa2847-11e5-4b42-aceb-a6987bd542cb",
+        "username": "whitepanda671",
+        "password": "seductive",
+        "salt": "fg4uTrl3",
+        "md5": "0e8709cf236d51a2b6adbc30ed26acf7",
+        "sha1": "d1e75721bad5758747f42e3efd0ac4d6f9d8cd1c",
+        "sha256": "76e659132f2e2959eb5f7c5913b7969464f3b3740d5473804abfdff4879df973"
+      },
+      "dob": { "date": "1966-01-29T17:30:44.220Z", "age": 59 },
+      "registered": { "date": "2013-08-04T18:30:27.846Z", "age": 12 },
+      "phone": "947-833-177",
+      "cell": "670-520-400",
+      "id": { "name": "DNI", "value": "33311350-B" },
+      "picture": {
+        "large": "https://randomuser.me/api/portraits/men/55.jpg",
+        "medium": "https://randomuser.me/api/portraits/med/men/55.jpg",
+        "thumbnail": "https://randomuser.me/api/portraits/thumb/men/55.jpg"
+      },
+      "nat": "ES"
+    }
+  ],
+  "info": {
+    "seed": "bfb5b67b83ab2a44",
+    "results": 1,
+    "page": 1,
+    "version": "1.4"
+  }
+}
