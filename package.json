@@ -1,15 +1,18 @@
 {
-  "name": "@laurenzrausche/[NAME]",
+  "name": "@laurenzrausche/log",
   "version": "0.0.0",
-  "description": "A simple [TYPE] tool for my projects.",
-  "keywords": [],
-  "homepage": "https://github.com/laurenzrausche/[NAME]#readme",
+  "description": "A simple logging tool for my projects.",
+  "keywords": [
+    "logging",
+    "log"
+  ],
+  "homepage": "https://github.com/laurenzrausche/log#readme",
   "bugs": {
-    "url": "https://github.com/laurenzrausche/[NAME]/issues"
+    "url": "https://github.com/laurenzrausche/log/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/laurenzrausche/[NAME].git"
+    "url": "git+https://github.com/laurenzrausche/log.git"
   },
   "license": "MIT",
   "author": "Laurenz Rausche <laurenz@laurenz-rausche.de>",
@@ -27,7 +30,7 @@
     "access": "public"
   },
   "devDependencies": {
-    "@laurenzrausche/[NAME]": "file:./",
+    "@laurenzrausche/log": "file:./",
     "@types/node": "^25.0.3",
     "rimraf": "^6.1.2",
     "tsc-alias": "^1.8.16",
