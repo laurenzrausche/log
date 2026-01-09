@@ -31,3 +31,8 @@ try {
 } catch (error) {
   log.error(error);
 }
+
+log.scope("scope1").debug();
+log.scope("scope2").info();
+log.warn();
+log.scope("scope1").error();

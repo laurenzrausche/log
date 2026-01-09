@@ -9,13 +9,21 @@ export enum LogLevels {
   ERROR = "error",
 }
 export type LogMethod = (logLevel: LogLevels, data: string) => void;
+export type LogMethodWithProps = (
+  ...args: [...Parameters<LogMethod>, props: LogProps]
+) => ReturnType<LogMethod>;
 export type LogConfig = {
-  inspecOptions?: InspectOptions;
+  inspectOptions?: InspectOptions;
   format?: string;
   levels?: {
     [key in LogLevels]?: boolean;
   };
-  method?: LogMethod;
+  method?: LogMethodWithProps;
+};
+export type LogScopes = { [key: string]: { name: string } };
+type LogProps = {
+  date: Date;
+  scope: string;
 };
 
 // adapter class that creates a way of logging used by the logger class
@@ -25,26 +33,26 @@ export class LogAdapter {
 
   constructor(config?: LogConfig) {
     // create a default log method that uses the console
-    const defaultLogMethod: LogMethod = (logLevel, data) => {
+    const defaultLogMethod: LogMethodWithProps = (logLevel, data) => {
       console[logLevel](data);
     };
 
     // set config and define defaults
     this.config = {
       format: config?.format ?? "[%L] %m",
-      inspecOptions: {
-        breakLength: config?.inspecOptions?.breakLength ?? 80,
-        colors: config?.inspecOptions?.colors ?? true,
-        compact: config?.inspecOptions?.compact ?? true,
-        customInspect: config?.inspecOptions?.customInspect ?? true,
-        depth: config?.inspecOptions?.depth ?? 2,
-        getters: config?.inspecOptions?.getters ?? false,
-        maxArrayLength: config?.inspecOptions?.maxArrayLength ?? 100,
-        maxStringLength: config?.inspecOptions?.maxStringLength ?? 10000,
-        numericSeparator: config?.inspecOptions?.numericSeparator ?? false,
-        showHidden: config?.inspecOptions?.showHidden ?? false,
-        showProxy: config?.inspecOptions?.showProxy ?? false,
-        sorted: config?.inspecOptions?.sorted ?? undefined,
+      inspectOptions: {
+        breakLength: config?.inspectOptions?.breakLength ?? 80,
+        colors: config?.inspectOptions?.colors ?? true,
+        compact: config?.inspectOptions?.compact ?? true,
+        customInspect: config?.inspectOptions?.customInspect ?? true,
+        depth: config?.inspectOptions?.depth ?? 2,
+        getters: config?.inspectOptions?.getters ?? false,
+        maxArrayLength: config?.inspectOptions?.maxArrayLength ?? 100,
+        maxStringLength: config?.inspectOptions?.maxStringLength ?? 10000,
+        numericSeparator: config?.inspectOptions?.numericSeparator ?? false,
+        showHidden: config?.inspectOptions?.showHidden ?? false,
+        showProxy: config?.inspectOptions?.showProxy ?? false,
+        sorted: config?.inspectOptions?.sorted ?? undefined,
       },
       method: config?.method ?? defaultLogMethod,
       // build levels config for all levels dynamic from LogLevels enum with default of true
@@ -80,15 +88,15 @@ export class LogAdapter {
   }
 
   // format the log message
-  private format(logLevel: LogLevels, data: string, date: Date) {
+  private format(logLevel: LogLevels, data: string, props: LogProps) {
     return data
       .split("\n")
-      .map((line) => this.formatLine(logLevel, line, date))
+      .map((line) => this.formatLine(logLevel, line, props))
       .join("\n");
   }
 
   // format each line of message (replace % placeholders)
-  private formatLine(logLevel: LogLevels, line: string, date: Date) {
+  private formatLine(logLevel: LogLevels, line: string, props: LogProps) {
     // create lower and uppercase versions of logLevel
     const lowerCaseLogLevel = logLevel.toLowerCase();
     const upperCaseLogLevel = logLevel.toUpperCase();
@@ -101,8 +109,9 @@ export class LogAdapter {
       { symbol: "rL", replacement: this.right(upperCaseLogLevel) }, // %rL -> uppercase right aligned log level
       { symbol: "l", replacement: lowerCaseLogLevel }, // %l -> lowercase log level
       { symbol: "L", replacement: upperCaseLogLevel }, // %L -> uppercase log level
-      { symbol: "d", replacement: this.date(date) }, // %d -> current date as YYYY-MM-DD
-      { symbol: "t", replacement: this.time(date) }, // %t -> current time as HH:MM:SS
+      { symbol: "s", replacement: props.scope }, // %s -> current scope
+      { symbol: "d", replacement: this.date(props.date) }, // %d -> current date as YYYY-MM-DD
+      { symbol: "t", replacement: this.time(props.date) }, // %t -> current time as HH:MM:SS
       // !! %m SHOULD ALWAYS BE AT THE END, SO NOTHING IN THE MESSAGE WILL BE REPLACED !!
       { symbol: "m", replacement: line }, // %m -> current line
     ];
@@ -118,7 +127,7 @@ export class LogAdapter {
   }
 
   // format data and run method
-  public run(logLevel: LogLevels, date: Date, data: unknown) {
+  public run(logLevel: LogLevels, data: unknown, props: LogProps) {
     // only run if level is enabled for this adapter
     if (!this.config.levels[logLevel]) return;
 
@@ -128,23 +137,38 @@ export class LogAdapter {
       dataString = data;
     } else {
       // format data to string with util inspect
-      dataString = inspect(data, this.config.inspecOptions);
+      dataString = inspect(data, this.config.inspectOptions);
     }
 
     // run configured method
-    this.config.method(logLevel, this.format(logLevel, dataString, date));
+    this.config.method(
+      logLevel,
+      this.format(logLevel, dataString, props),
+      props,
+    );
   }
 }
 
-export interface Logger extends Record<LogLevels, (data: unknown) => {}> {}
+export interface Logger<
+  Scopes extends LogScopes,
+  ScopeNames extends keyof Scopes = keyof Scopes,
+> extends Record<LogLevels, (data?: unknown) => {}> {}
 
-export class Logger {
+export class Logger<
+  Scopes extends LogScopes,
+  ScopeNames extends keyof Scopes = keyof Scopes,
+> {
   // all log adapters
   private logAdapters: LogAdapter[];
+  private scopes: Scopes;
+  private currentScope?: string | undefined;
 
   // set log adapters or create default one
-  constructor(logAdapters?: LogAdapter[]) {
+  constructor(logAdapters?: LogAdapter[], scopes?: Scopes) {
     this.logAdapters = logAdapters ?? [new LogAdapter()];
+
+    // set the scopes
+    this.scopes = scopes ?? ({} as Scopes);
 
     // add all alias functions
     Object.values(LogLevels).forEach((level) => {
@@ -152,14 +176,27 @@ export class Logger {
     });
   }
 
+  // the scoping function
+  public scope(scope: ScopeNames) {
+    if (this.scopes[scope]) this.currentScope = this.scopes[scope]["name"];
+    else this.currentScope == "Unscoped";
+    return this;
+  }
+
   // log function that gets called by the user
-  public log(logLevel: LogLevels, data: unknown) {
+  public log(logLevel: LogLevels, data?: unknown) {
     // create one date for all given adapters, so that all adapters will log the same date and time
     const date = new Date();
 
     // run all adapters
     this.logAdapters.forEach((logAdapter) =>
-      logAdapter.run(logLevel, date, data),
+      logAdapter.run(logLevel, data, {
+        date: date,
+        scope: this.currentScope ?? "Unscoped",
+      }),
     );
+
+    // reset the scope
+    this.currentScope = undefined;
   }
 }
